@@ -1,0 +1,100 @@
+# EZFOODZ Run Guide (WSL + PowerShell)
+
+This file explains exactly how to run the project without the `/usr/bin/env: 'bash\r'` Flutter issue in WSL.
+
+## Why the error happens
+
+When Flutter is launched from WSL in some Windows setups, it can hit CRLF-based launcher scripts and fail with:
+
+`/usr/bin/env: 'bash\r': No such file or directory`
+
+So use this split:
+- WSL: backend + restaurant website
+- PowerShell: Flutter app
+
+## One-time setup
+
+1. Backend env file:
+- Copy `fastapi/.env.example` to `fastapi/.env`
+- Keep values set for:
+  - `MONGO_URL`
+  - `MONGO_DB`
+  - `MONGO_AUTH_SOURCE`
+  - `RAZORPAY_KEY_ID`
+  - `RAZORPAY_KEY_SECRET`
+
+2. Ensure tools are installed:
+- WSL: `python3`, `node`, `npm`, `curl`
+- Windows PowerShell: Flutter SDK in PATH
+
+## Run in WSL terminal
+
+From repo root:
+
+```bash
+cd /mnt/c/Users/natha/Downloads/ezfoodz-flutter
+RUN_FLUTTER=no ./run.sh
+```
+
+What this starts:
+- FastAPI on `http://127.0.0.1:8000`
+- React restaurant website on `http://127.0.0.1:5173`
+
+Keep this terminal open.
+
+## Run Flutter in PowerShell terminal
+
+Open a separate PowerShell terminal:
+
+```powershell
+cd C:\Users\natha\Downloads\ezfoodz-flutter\ezfoodz
+flutter pub get
+flutter run -d chrome
+```
+
+## Optional: run everything from PowerShell only
+
+If you prefer one shell, run all commands manually in separate PowerShell windows:
+
+Window 1 (backend):
+
+```powershell
+cd C:\Users\natha\Downloads\ezfoodz-flutter\fastapi
+if (!(Test-Path venv)) { py -3 -m venv venv }
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Window 2 (restaurant website):
+
+```powershell
+cd C:\Users\natha\Downloads\ezfoodz-flutter\restaurant_website\frontend
+npm install
+npm run dev -- --host 0.0.0.0 --port 5173
+```
+
+Window 3 (Flutter):
+
+```powershell
+cd C:\Users\natha\Downloads\ezfoodz-flutter\ezfoodz
+flutter pub get
+flutter run -d chrome
+```
+
+## Quick checks
+
+- API docs: `http://127.0.0.1:8000/docs`
+- Restaurant site: `http://127.0.0.1:5173`
+- Flutter web launches in Chrome
+
+## Notes
+
+- In WSL, `run.sh` now auto-skips Flutter by default unless `RUN_FLUTTER=yes` is set.
+- To force Flutter launch in WSL anyway:
+
+```bash
+RUN_FLUTTER=yes ./run.sh
+```
+
+- If you still see CRLF issues, keep Flutter in PowerShell only.
